@@ -37,6 +37,16 @@ const doctorApplicationSchema = new mongoose.Schema(
         addressLine2: {
             type: String,
         },
+        address: {
+            line1: {
+                type: String,
+                required: true,
+            },
+            line2: {
+                type: String,
+                default: "",
+            },
+        },
         about: {
             type: String,
             required: true,
@@ -46,6 +56,15 @@ const doctorApplicationSchema = new mongoose.Schema(
             default: "Pending",
         },
         image: {
+            type: String,
+        },
+        imageUrl: {
+            type: String,
+        },
+        imagePath: {
+            type: String,
+        },
+        imageFileId: {
             type: String,
         },
     },

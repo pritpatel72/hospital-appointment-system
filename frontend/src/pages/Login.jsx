@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { loginUser, registerUser } from '../services/authApi'
 
 function Login() {
   const [state, setState] = useState('Sign Up')
@@ -15,7 +15,7 @@ function Login() {
 
     try {
       if (state === 'Sign Up') {
-        const res = await axios.post('http://localhost:5000/api/auth/register', {
+        const res = await registerUser({
           name,
           email,
           password
@@ -27,7 +27,7 @@ function Login() {
         setEmail('')
         setPassword('')
       } else {
-        const res = await axios.post('http://localhost:5000/api/auth/login', {
+        const res = await loginUser({
           email,
           password
         })
@@ -40,11 +40,6 @@ function Login() {
         window.location.reload()
       }
     } catch (error) {
-      console.log("FULL ERROR:", error)
-      console.log("ERROR RESPONSE:", error.response)
-      console.log("ERROR DATA:", error.response?.data)
-      console.log("ERROR MESSAGE:", error.message)
-    
       alert(error.response?.data?.message || error.message || 'Something went wrong')
     }
   }

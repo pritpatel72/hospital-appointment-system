@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { cancelAppointment, getMyAppointments } from "../services/appointmentApi";
 
 function MyAppointments() {
     const [appointments, setAppointments] = useState([]);
@@ -13,18 +13,10 @@ function MyAppointments() {
                 return;
             }
 
-            const res = await axios.get(
-                "http://localhost:5000/api/appointments/my",
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
+            const res = await getMyAppointments();
 
             setAppointments(res.data);
         } catch (error) {
-            console.log(error);
             alert(error.response?.data?.message || "Error loading appointments");
         }
     };
@@ -36,17 +28,7 @@ function MyAppointments() {
     // 🔴 CANCEL FUNCTION
     const handleCancel = async (id) => {
         try {
-            const token = localStorage.getItem("token");
-
-            const res = await axios.put(
-                `http://localhost:5000/api/appointments/cancel/${id}`,
-                {},
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
+            const res = await cancelAppointment(id);
 
             alert(res.data.message);
 

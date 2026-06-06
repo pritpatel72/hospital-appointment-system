@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AllDoctors } from '../assets/AllDoctor'
 import { VscVerifiedFilled } from "react-icons/vsc";
 import RelatedDoctors from '../componets/RelatedDoctors';
-import axios from "axios"
+import { getDoctorById, getDoctors } from '../services/doctorApi';
+import { bookAppointment } from '../services/appointmentApi';
 
 function Appoinment() {
     const { docId } = useParams()
     const [docinfo, setDocinfo] = useState(null)
+    const [doctors, setDoctors] = useState([])
+    const [loading, setLoading] = useState(true)
 
     const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -18,8 +20,16 @@ function Appoinment() {
 
 
     useEffect(() => {
-        const doc = AllDoctors.find((doc) => doc._id === docId)
-        setDocinfo(doc)
+        const loadDoctor = async () => {
+            setLoading(true)
+            const doc = await getDoctorById(docId)
+            setDocinfo(doc)
+            const doctorList = await getDoctors(doc?.speciality)
+            setDoctors(doctorList)
+            setLoading(false)
+        }
+
+        loadDoctor()
     }, [docId])
 
     const getAvailableSlots = async () => {
@@ -73,11 +83,12 @@ function Appoinment() {
 
     }, [docSlots])
 
-    console.log(docinfo)
     return (
         <>
             <div className='px-6 py-8'>
-                {docinfo ? (
+                {loading ? (
+                    <p className='text-gray-600'>Loading doctor...</p>
+                ) : docinfo ? (
                     <div className='flex flex-col md:flex-row gap-6'>
 
                         <div className='bg-[#5f6fff] rounded-xl overflow-hidden   flex items-end justify-center'>
@@ -117,8 +128,8 @@ function Appoinment() {
                             </p>
 
                             <div className='mt-4 text-gray-600'>
-                                <p>{docinfo.address.line1}</p>
-                                <p>{docinfo.address.line2}</p>
+                                <p>{docinfo.address?.line1}</p>
+                                <p>{docinfo.address?.line2}</p>
                             </div>
                         </div>
                     </div>
@@ -128,7 +139,7 @@ function Appoinment() {
             </div>
 
 
-            <div className='p-15 mt-4 md:ml-188px'>
+            {docinfo && <div className='p-15 mt-4 md:ml-188px'>
                 <p className='text-gray-700 font-medium'>Booking slots</p>
 
                 <div className='mt-4 flex gap-4 items-center overflow-x-auto pb-2'>
@@ -154,7 +165,7 @@ function Appoinment() {
                 </div>
 
                 <div className='mt-4 flex items-center gap-3 overflow-x-auto pb-2'>
-                    {docSlots.length > 0 &&
+                    {docSlots.length > 0 && docSlots[slotIndex] &&
                         docSlots[slotIndex].map((item, index) => (
                             <p
                                 key={index}
@@ -181,23 +192,16 @@ function Appoinment() {
                                     return
                                 }
 
-                                const res = await axios.post(
-                                    "http://localhost:5000/api/appointments/book",
-                                    {
-                                        doctorId: docinfo._id,
-                                        doctorName: docinfo.name,
-                                        speciality: docinfo.speciality,
-                                        appointmentDate: docSlots[slotIndex][0]?.datetime.toDateString(),
-                                        appointmentTime: slotTime
-                                    },
-                                    {
-                                        headers: {
-                                            Authorization: `Bearer ${token}`
-                                        }
-                                    }
-                                )
+                                const res = await bookAppointment({
+                                    doctorId: docinfo._id,
+                                    doctorName: docinfo.name,
+                                    speciality: docinfo.speciality,
+                                    appointmentDate: docSlots[slotIndex][0]?.datetime.toDateString(),
+                                    appointmentTime: slotTime
+                                })
 
-                                alert(res.data.message,setSlotTime(''))
+                                alert(res.data.message)
+                                setSlotTime('')
 
                             } catch (error) {
                                 alert(error.response?.data?.message || "Error booking appointment")
@@ -208,9 +212,9 @@ function Appoinment() {
                         Book an appointment
                     </button>
                 </div>
-            </div>
+            </div>}
 
-            <RelatedDoctors docId={docId} />
+            {docinfo && <RelatedDoctors docId={docId} doctors={doctors} currentDoctor={docinfo} />}
         </>
     )
 }

@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from 'react'
-import { useParams, Link, Navigate, useNavigate } from 'react-router-dom'
-import { AllDoctors } from '../assets/AllDoctor'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { getDoctors } from '../services/doctorApi'
 
 
 function Doctors() {
     const { speciality } = useParams()
     const [filterDoc, setFilterDoc] = useState([])
+    const [loading, setLoading] = useState(true)
     const navigate=useNavigate()
 
     useEffect(() => {
-        if (speciality) {
-            setFilterDoc(AllDoctors.filter((doc) => doc.speciality === speciality))
-        } else {
-            setFilterDoc(AllDoctors)
+        const loadDoctors = async () => {
+            setLoading(true)
+            const doctors = await getDoctors(speciality)
+            setFilterDoc(doctors)
+            setLoading(false)
         }
+
+        loadDoctors()
     }, [speciality])
 
     return (
@@ -94,9 +98,17 @@ function Doctors() {
 
                 {/* Right side doctor cards */}
                 <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filterDoc.map((item, index) => (
+                    {loading && (
+                        <p className="text-gray-500 col-span-full">Loading doctors...</p>
+                    )}
+
+                    {!loading && filterDoc.length === 0 && (
+                        <p className="text-gray-500 col-span-full">No doctors found.</p>
+                    )}
+
+                    {!loading && filterDoc.map((item) => (
                         <div onClick={()=>navigate(`/appoinment/${item._id}`)}
-                            key={index}
+                            key={item._id}
                             className="border border-blue-100 rounded-xl overflow-hidden bg-white cursor-pointer hover:-translate-y-2 transition-all duration-500"
                         >
                             <div  className="bg-indigo-50">

@@ -1,8 +1,11 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { createDoctorApplication } from "../services/doctorApi";
 
 function DoctorApply() {
     const [image, setImage] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
         name: "",
@@ -28,6 +31,12 @@ function DoctorApply() {
         e.preventDefault();
 
         try {
+            if (!image) {
+                alert("Please upload doctor photo");
+                return;
+            }
+
+            setLoading(true);
             const data = new FormData();
 
             data.append("image", image);
@@ -36,15 +45,7 @@ function DoctorApply() {
                 data.append(key, formData[key]);
             });
 
-            const res = await axios.post(
-                "http://localhost:5000/api/doctor-applications/apply",
-                data,
-                {
-                    headers: {
-                        "Content-Type": "multipart/form-data",
-                    },
-                }
-            );
+            const res = await createDoctorApplication(data);
 
             alert(res.data.message);
 
@@ -61,8 +62,11 @@ function DoctorApply() {
                 addressLine2: "",
                 about: "",
             });
+            navigate("/doctors");
         } catch (error) {
             alert(error.response?.data?.message || "Application failed");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -181,8 +185,12 @@ function DoctorApply() {
                         rows="4"
                     />
 
-                    <button className="md:col-span-2 bg-blue-600 text-white py-3 rounded-full hover:bg-blue-700 transition">
-                        Submit Application
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="md:col-span-2 bg-blue-600 text-white py-3 rounded-full hover:bg-blue-700 disabled:bg-blue-300 transition"
+                    >
+                        {loading ? "Submitting..." : "Submit Application"}
                     </button>
                 </form>
             </div>
